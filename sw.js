@@ -1,0 +1,7 @@
+// Nemokamas maistas — offline support. Always tries the network first, so updates show at once; falls back to the saved copy offline.
+const C="nm-cache-1";
+const ASSETS=["./", "./index.html", "./route.json", "./lt-map-hd.png", "./icon-192.png", "./manifest.webmanifest", "./fonts/barlow-condensed-latin-600-normal.woff2", "./fonts/barlow-condensed-latin-700-normal.woff2", "./fonts/barlow-condensed-latin-ext-600-normal.woff2", "./fonts/barlow-condensed-latin-ext-700-normal.woff2", "./fonts/barlow-latin-400-normal.woff2", "./fonts/barlow-latin-600-normal.woff2", "./fonts/barlow-latin-700-normal.woff2", "./fonts/barlow-latin-ext-400-normal.woff2", "./fonts/barlow-latin-ext-600-normal.woff2", "./fonts/barlow-latin-ext-700-normal.woff2"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).catch(()=>{}));self.skipWaiting()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
+e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==="navigate"?caches.match("./index.html"):undefined))))});

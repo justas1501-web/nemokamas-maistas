@@ -20,6 +20,8 @@ Nemokama programėlė, padedanti benamiams ir sunkiai besiverčiantiems žmonėm
 - 4 kalbos: lietuvių, anglų, rusų, ukrainiečių
 - Didelis šriftas, tamsus režimas, skaitymas balsu
 - 112 ir nemokamos pagalbos linijos visada vienu paspaudimu
+- Galima **įdiegti į telefoną** kaip programėlę (su ikona pradžios ekrane) — po pirmo apsilankymo veikia be interneto
+- Pranešimai apie klaidas ir naujas vietas keliauja tiesiai į šio GitHub puslapio **Issues**
 
 **Privatumas:** programėlė niekur nesiunčia jūsų vietos ar kitų duomenų. Nėra slapukų, reklamų ar sekimo. Vieta ir pasirinkimai saugomi tik jūsų telefone.
 
@@ -41,7 +43,7 @@ Viršuje bus ženklelis **BETA**. QR kodas ir nuorodos automatiškai rodys šį 
 
 ## Kaip atnaujinti
 
-Kai programėlė pasikeičia, įkelkite naujus `index.html` ir `pilna.html` (abu kartu!) per **Add file → Upload files**. Seni failai bus pakeisti.
+Kai programėlė pasikeičia, įkelkite naujus `index.html` ir `pilna.html` (abu kartu!) per **Add file → Upload files**. Seni failai bus pakeisti. Jei atsiranda naujų failų (pvz. `sw.js`, `manifest.webmanifest`, ikonos), įkelkite ir juos.
 
 ## Beta testuotojams
 
@@ -54,7 +56,7 @@ Kai programėlė pasikeičia, įkelkite naujus `index.html` ir `pilna.html` (abu
 - Vietos, adresai ir darbo laikas: organizacijų svetainės, maistobankas.lt, lrvalstybe.lt, 1551.lt, savivaldybių ir LRT pranešimai (surinkta 2026-12)
 - Tikslios koordinatės: Registrų centro adresų registras
 - Gatvės ir maršrutai: © Registrų centras, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), supaprastinta
-- Lietuvos žemėlapis: © [Vemaps.com](https://vemaps.com)
+- Lietuvos žemėlapis (apskričių ribos): © Registrų centras, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), nupieštas iš atvirų duomenų
 - Šriftai: Barlow, Barlow Condensed (SIL Open Font License)
 
 **Svarbu:** darbo laikas gali keistis. Jei galite, paskambinkite prieš eidami.
