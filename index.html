@@ -405,15 +405,30 @@ function zoomAt(f,cx,cy,quick){const nw=Math.min(W0,Math.max(W0/320,V.w/f)),nh=n
 function zoomTo(lat,lng,k){const nw=W0/k,nh=nw*H0/W0;V={x:X(lng)-nw/2,y:Y(lat)-nh/2,w:nw,h:nh};clampV();hideBub();drawMap()}
 function toSvg(cx,cy){const s=$("map"),pt=s.createSVGPoint();pt.x=cx;pt.y=cy;return pt.matrixTransform(s.getScreenCTM().inverse())}
 let ST=null,STL=false;
-let G=null;
-function loadStreets(cb){if(ST){cb&&cb();return}if(STL){if(cb)(loadStreets.q=loadStreets.q||[]).push(cb);return}STL=true;if(cb)(loadStreets.q=loadStreets.q||[]).push(cb);
-(window.ROUTE_DATA?Promise.resolve(window.ROUTE_DATA):fetch("route.json").then(r=>r.json())).then(d=>{const q=d.q,nx=[],ny=[];let x=0,y=0;for(let k=0;k<d.v.length;k+=2){x+=d.v[k];y+=d.v[k+1];nx.push(x/q);ny.push(y/q)}
-const E=[],adj=nx.map(()=>[]),CS=.15,grid=new Map();
-d.e.forEach((e,ei)=>{const a=e[0],b=e[1],p=[nx[a],ny[a]];let qx=Math.round(nx[a]*q),qy=Math.round(ny[a]*q);for(let k=3;k<e.length;k+=2){qx+=e[k];qy+=e[k+1];p.push(qx/q,qy/q)}p.push(nx[b],ny[b]);
+let G=null,TI=null,TIP=null,TN=0;const TL={},TLP={},NK=new Map(),NT=[],NG=new Map();
+function idxData(){if(!TIP)TIP=(window.ROUTE_INDEX?Promise.resolve(window.ROUTE_INDEX):fetch("r/index.json").then(r=>r.json())).then(d=>{TI=d;return d});return TIP}
+function mergeTile(d){const q=d.q;if(!G)G={nx:[],ny:[],E:[],adj:[],grid:new Map(),CS:.15,mpu:d.mpu||823};const g=G,map=[];let x=0,y=0;
+for(let k=0;k<d.v.length;k+=2){x+=d.v[k];y+=d.v[k+1];const key=x+","+y;let id=NK.get(key);if(id===undefined){id=g.nx.length;g.nx.push(x/q);g.ny.push(y/q);g.adj.push([]);NK.set(key,id);NT.push(TN);const gk=Math.floor(x/q/.03)+","+Math.floor(y/q/.03);let l=NG.get(gk);if(!l){l=[];NG.set(gk,l)}l.push(id)}map.push(id)}
+for(const e of d.e){const a=map[e[0]],b=map[e[1]],p=[g.nx[a],g.ny[a]];let qx=Math.round(g.nx[a]*q),qy=Math.round(g.ny[a]*q);for(let k=3;k<e.length;k+=2){qx+=e[k];qy+=e[k+1];p.push(qx/q,qy/q)}p.push(g.nx[b],g.ny[b]);
 const cl=[0];let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(let k=0;k<p.length;k+=2){if(k)cl.push(cl[cl.length-1]+Math.hypot(p[k]-p[k-2],p[k+1]-p[k-1]));bx0=Math.min(bx0,p[k]);bx1=Math.max(bx1,p[k]);by0=Math.min(by0,p[k+1]);by1=Math.max(by1,p[k+1])}
-const o={n:d.n[e[2]],p,b:[bx0,by0,bx1,by1],a,bn:b,cl,len:cl[cl.length-1]};E.push(o);adj[a].push(ei);adj[b].push(ei);
-for(let gx=Math.floor(bx0/CS);gx<=Math.floor(bx1/CS);gx++)for(let gy=Math.floor(by0/CS);gy<=Math.floor(by1/CS);gy++){const kk=gx+","+gy;if(!grid.has(kk))grid.set(kk,[]);grid.get(kk).push(ei)}});
-G={nx,ny,E,adj,grid,CS,mpu:d.mpu||823};ST=E;(loadStreets.q||[]).forEach(f=>{try{f()}catch(_){}});loadStreets.q=[]}).catch(()=>{STL=false})}
+const ei=g.E.length,o={n:d.n[e[2]],p,b:[bx0,by0,bx1,by1],a,bn:b,cl,len:cl[cl.length-1]};g.E.push(o);g.adj[a].push(ei);g.adj[b].push(ei);const CS=g.CS;
+for(let gx=Math.floor(bx0/CS);gx<=Math.floor(bx1/CS);gx++)for(let gy=Math.floor(by0/CS);gy<=Math.floor(by1/CS);gy++){const kk=gx+","+gy;let l=g.grid.get(kk);if(!l){l=[];g.grid.set(kk,l)}l.push(ei)}}
+const addE=(a,b)=>{const p=[g.nx[a],g.ny[a],g.nx[b],g.ny[b]],L=Math.hypot(p[2]-p[0],p[3]-p[1]),ei=g.E.length;g.E.push({n:"",p,b:[Math.min(p[0],p[2]),Math.min(p[1],p[3]),Math.max(p[0],p[2]),Math.max(p[1],p[3])],a,bn:b,cl:[0,L],len:L,link:1});g.adj[a].push(ei);g.adj[b].push(ei);
+const CS=g.CS;for(let gx=Math.floor(Math.min(p[0],p[2])/CS);gx<=Math.floor(Math.max(p[0],p[2])/CS);gx++)for(let gy=Math.floor(Math.min(p[1],p[3])/CS);gy<=Math.floor(Math.max(p[1],p[3])/CS);gy++){const kk=gx+","+gy;let l=g.grid.get(kk);if(!l){l=[];g.grid.set(kk,l)}l.push(ei)}};
+for(const id of new Set(map)){const dead=g.adj[id].length<=1,lim=dead?.06:.006;const cx=Math.floor(g.nx[id]/.03),cy=Math.floor(g.ny[id]/.03);let best=null;
+for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)for(const o of NG.get((cx+dx)+","+(cy+dy))||[]){if(NT[o]===TN||o===id)continue;const d=Math.hypot(g.nx[o]-g.nx[id],g.ny[o]-g.ny[id]);if(d<lim&&(!best||d<best[0]))best=[d,o]}
+if(best)addE(id,best[1])}TN++;
+ST=g.E;try{RC.clear()}catch(_){}try{SL=null}catch(_){}}
+function loadTile(c){if(TL[c])return Promise.resolve();if(!TLP[c])TLP[c]=(window.ROUTE_TILES&&window.ROUTE_TILES[c]?Promise.resolve(window.ROUTE_TILES[c]):fetch("r/"+c+".json").then(r=>{if(!r.ok)throw 0;return r.json()})).then(d=>{mergeTile(d);TL[c]=1}).catch(()=>{delete TLP[c]});return TLP[c]}
+function tilesIn(x0,y0,x1,y1){if(!TI)return[];const pts=[];for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)pts.push([x0+(x1-x0)*i/4,y0+(y1-y0)*j/4]);const s=new Set();for(const[x,y]of pts){const t=tileOf(x,y);if(t)s.add(t.c)}return[...s]}
+function inPoly(t,x,y){let c=false;for(const r of t.p||[]){for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}}return c}
+const tArea=t=>(t.b[2]-t.b[0])*(t.b[3]-t.b[1]);
+function tileOf(px,py){let best=null;for(const t of TI){const b=t.b;if(px<b[0]||px>b[2]||py<b[1]||py>b[3])continue;if(t.p&&t.p.length&&!inPoly(t,px,py))continue;if(!best||tArea(t)<tArea(best))best=t}return best}
+function tilesAt(x,y){if(!TI)return[];const s=new Set();for(const[dx,dy]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){const t=tileOf(x+dx,y+dy);if(t)s.add(t.c)}return[...s]}
+function ensureTiles(codes,cb){codes=[...new Set(codes)].filter(c=>!TL[c]);if(!codes.length)return false;Promise.all(codes.map(loadTile)).then(()=>{try{cb&&cb()}catch(_){}});return true}
+function loadStreets(cb){if(ST){cb&&cb();return}if(STL){if(cb)(loadStreets.q=loadStreets.q||[]).push(cb);return}STL=true;if(cb)(loadStreets.q=loadStreets.q||[]).push(cb);
+idxData().then(()=>{let codes=[];if(me){codes.push(...tilesAt(X(me.lng),Y(me.lat)));const n=nearPick();if(n)codes.push(...tilesAt(X(n.p.lng),Y(n.p.lat)))}const z=W0/V.w;if(!me&&z>=20){const v=tilesIn(V.x,V.y,V.x+V.w,V.y+V.h);if(v.length<=6)codes.push(...v)}codes=[...new Set(codes)];if(!codes.length){STL=false;return}
+return Promise.all(codes.map(loadTile))}).then(()=>{if(!G){STL=false;return}ST=G.E;(loadStreets.q||[]).forEach(f=>{try{f()}catch(_){}});loadStreets.q=[]}).catch(()=>{STL=false})}
 function snapG(x,y,maxD){const g=G,CS=g.CS,r=Math.ceil(maxD/CS);let best=null;const seen=new Set();
 for(let gx=Math.floor(x/CS)-r;gx<=Math.floor(x/CS)+r;gx++)for(let gy=Math.floor(y/CS)-r;gy<=Math.floor(y/CS)+r;gy++){const l=g.grid.get(gx+","+gy);if(!l)continue;for(const ei of l){if(seen.has(ei))continue;seen.add(ei);const e=g.E[ei],p=e.p;
 for(let k=2;k<p.length;k+=2){const ax=p[k-2],ay=p[k-1],dx=p[k]-ax,dy=p[k+1]-ay,l2=dx*dx+dy*dy||1e-12;let t=((x-ax)*dx+(y-ay)*dy)/l2;t=Math.max(0,Math.min(1,t));const px=ax+t*dx,py=ay+t*dy,dd=Math.hypot(x-px,y-py);
@@ -421,14 +436,17 @@ if(dd<=maxD&&(!best||dd<best.d))best={ei,seg:k/2-1,t,d:dd,px,py,al:e.cl[k/2-1]+t
 function partPts(e,s,toB){const p=e.p,out=[s.px,s.py];if(toB){for(let k=(s.seg+1)*2;k<p.length;k+=2)out.push(p[k],p[k+1])}else{for(let k=s.seg*2;k>=0;k-=2)out.push(p[k],p[k+1])}return out}
 function midPts(e,s1,s2){const p=e.p,out=[s1.px,s1.py];if(s1.al<=s2.al){for(let k=(s1.seg+1)*2;k<=s2.seg*2;k+=2)out.push(p[k],p[k+1])}else{for(let k=s1.seg*2;k>(s2.seg)*2;k-=2)out.push(p[k],p[k+1])}out.push(s2.px,s2.py);return out}
 const RC=new Map();
-function routeFor(p){if(!me)return null;if(!G){loadStreets(()=>{try{renderNear()}catch(_){}});return"loading"}const key=me.lat.toFixed(5)+","+me.lng.toFixed(5)+"|"+P.indexOf(p);if(RC.has(key))return RC.get(key);
+function routeFor(p){if(!me)return null;if(!G){loadStreets(()=>{try{renderNear()}catch(_){}});return"loading"}if(TI&&ensureTiles([...tilesAt(X(me.lng),Y(me.lat)),...tilesAt(X(p.lng),Y(p.lat))],()=>{try{renderNear();reopenMinis()}catch(_){}}))return"loading";const key=me.lat.toFixed(5)+","+me.lng.toFixed(5)+"|"+P.indexOf(p);if(RC.has(key))return RC.get(key);
 const r=computeRoute(X(me.lng),Y(me.lat),X(p.lng),Y(p.lat));RC.set(key,r);return r}
 function snapList(x,y,maxD,n){const g=G,CS=g.CS,r=Math.ceil(maxD/CS),best=new Map();
 for(let gx=Math.floor(x/CS)-r;gx<=Math.floor(x/CS)+r;gx++)for(let gy=Math.floor(y/CS)-r;gy<=Math.floor(y/CS)+r;gy++){const l=g.grid.get(gx+","+gy);if(!l)continue;for(const ei of l){if(best.has(ei))continue;const e=g.E[ei],p=e.p;let b=null;
 for(let k=2;k<p.length;k+=2){const ax=p[k-2],ay=p[k-1],dx=p[k]-ax,dy=p[k+1]-ay,l2=dx*dx+dy*dy||1e-12;let tt=((x-ax)*dx+(y-ay)*dy)/l2;tt=Math.max(0,Math.min(1,tt));const px=ax+tt*dx,py=ay+tt*dy,dd=Math.hypot(x-px,y-py);if(!b||dd<b.d)b={ei,seg:k/2-1,t:tt,d:dd,px,py,al:e.cl[k/2-1]+tt*Math.sqrt(l2)}}
 if(b&&b.d<=maxD)best.set(ei,b)}}return[...best.values()].sort((a,b)=>a.d-b.d).slice(0,n)}
 function computeRoute(sx,sy,tx,ty){const r=computeRoute1(sx,sy,tx,ty);if(r)return r;if(!G)return null;
-const ss=snapList(sx,sy,1.2,10),ts=snapList(tx,ty,1.2,4);for(const t of ts.length?ts:[null])for(const s of ss){const q=computeRoute1(sx,sy,tx,ty,s,t);if(q)return q}return null}
+const ss=snapList(sx,sy,1.2,10),ts=snapList(tx,ty,1.2,4);for(const t of ts.length?ts:[null])for(const s of ss){const q=computeRoute1(sx,sy,tx,ty,s,t);if(q)return q}
+const t=snapG(tx,ty,1.2);if(!t)return null;const g=G,seen=new Set([g.E[t.ei].a]),st=[g.E[t.ei].a];let bn=-1,bd=Infinity;
+while(st.length&&seen.size<60000){const v=st.pop(),d=Math.hypot(g.nx[v]-sx,g.ny[v]-sy);if(d<bd){bd=d;bn=v}for(const ei of g.adj[v]){const E=g.E[ei],m=E.a===v?E.bn:E.a;if(!seen.has(m)){seen.add(m);st.push(m)}}}
+if(bn<0||bd>=Math.hypot(tx-sx,ty-sy)*.8)return null;const s=snapG(g.nx[bn],g.ny[bn],.05);if(!s)return null;const q=computeRoute1(sx,sy,tx,ty,s,t);if(q)q.part=1;return q}
 function computeRoute1(sx,sy,tx,ty,s0,t0){const g=G,MAXS=1.2,s=s0||snapG(sx,sy,MAXS),t=t0||snapG(tx,ty,MAXS);if(!s||!t)return null;const es=g.E[s.ei],et=g.E[t.ei];
 const dist=new Map(),prev=new Map(),heap=[];const push=(n,dd)=>{heap.push([dd,n]);let i=heap.length-1;while(i>0){const pi=(i-1)>>1;if(heap[pi][0]<=heap[i][0])break;[heap[pi],heap[i]]=[heap[i],heap[pi]];i=pi}};
 const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
@@ -474,7 +492,7 @@ let SL=null,DMT=0;function drawMapSoon(){clearTimeout(DMT);DMT=setTimeout(drawMa
 function drawMap(){clearTimeout(DMT);
 const s=$("map"),z=zk(),u=v=>(v/z).toFixed(3),G=Math.min(1.8,1+(z-1)*0.1);s.setAttribute("viewBox",`${V.x} ${V.y} ${V.w} ${V.h}`);s.style.touchAction=V.w>=W0-.01?"pan-y":"none";
 if(!$("mst")){s.innerHTML=`<image href="lt-map-hd.png" x="0" y="0" width="516" height="387" preserveAspectRatio="none"/><g id="mst"></g><g id="mdyn"></g>`;SL=null}
-let h="",stN=0;const mst=$("mst");if(z>=5){if(!ST)loadStreets(()=>{SL=null;drawMap()});const lab=z>=55,e=SL&&SL.ext,r=SL?z/SL.z:0;
+let h="",stN=0;const mst=$("mst");if(z>=5){if(!ST)loadStreets(()=>{SL=null;drawMap()});else if(z>=24&&TI){const need=tilesIn(V.x,V.y,V.x+V.w,V.y+V.h);if(need.length<=6)ensureTiles(need,()=>{SL=null;drawMap()})}const lab=z>=55,e=SL&&SL.ext,r=SL?z/SL.z:0;
 if(SL&&SL.lab===lab&&r>.8&&r<1.25&&V.x>=e[0]&&V.y>=e[1]&&V.x+V.w<=e[2]&&V.y+V.h<=e[3]){stN=SL.n;if(r!==1){for(const el of mst.querySelectorAll("use"))el.setAttribute("stroke-width",(+el.dataset.w/z).toFixed(4));for(const el of mst.querySelectorAll("text.sl"))el.setAttribute("font-size",(11/z).toFixed(4))}}
 else{const so=streetsSvg(V.x,V.y,V.w,V.h,z,lab,"m");mst.innerHTML=so.svg;SL=so.n?so:null;stN=so.n}}else if(SL||mst.firstChild){mst.innerHTML="";SL=null}
 const tw=z<4?TOWNS.slice(0,5):TOWNS;
@@ -655,7 +673,7 @@ const cs=`<script>(function(){var b=document.getElementById("cb"),m=document.get
 return `<!DOCTYPE html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(t.brand)}</title><style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:16px;color:#2a1d15;background:#fff;max-width:720px;margin:auto}h1{font-size:26px;margin:0 0 4px}ol{list-style:none;padding:0}li{border:2px solid #ecdcd1;border-radius:14px;padding:12px;margin:10px 0}.sos{background:#2a1d15;color:#fff;padding:14px;border-radius:14px;font-size:20px}</style></head><body><h1>${esc(t.brand)}</h1><p>${esc(t.gen)}: ${new Date().toLocaleDateString("lt-LT")}${me?" · "+esc(t.yourLoc):""}</p>${me?`<p><button id="cb" style="font:inherit;font-weight:700;padding:12px 18px;border-radius:12px;border:0;background:#d9531f;color:#fff">${esc(t.cmp)}</button></p><p id="cm" style="color:#6d5a4d"></p>`:""}${svg}<ol>${items}</ol><p class="sos"><b>112</b> — ${esc(t.sosT)}</p><p style="font-size:14px;color:#6d5a4d">${esc(t.disc)}</p><p style="font-size:14px;color:#555;border-top:1px solid #ddd;padding-top:10px"><b>${esc(t.made)}</b><br>${esc(t.ai)}<br>${esc(t.data)}</p>${me?cs:""}</body></html>`}
 $("dl").addEventListener("click",async()=>{if(!DLS)return;try{const html=await offlineHtml();await DLS.save({filename:"nemokamas-maistas.html",data:html});$("offmsg").textContent=T[L].dlOk}catch(e){$("offmsg").textContent=T[L].dlNo}});
 const ONGH=/\.github\.io$/.test(location.hostname),APP=window.APP_URL||(ONGH?location.origin+location.pathname.replace(/index\.html$/,""):"https://claude.ai/artifact/KtJT8ACipzNUFZzSfACBPA");if(ONGH)try{document.querySelector(".top b").insertAdjacentHTML("afterend",' <span class="beta">BETA</span>')}catch(e){}$("url").textContent=APP;
-const APPVER="2026-12-10T10:17";
+const APPVER="2026-12-10T10:38";
 function offInfo(){if(!window.FULL_OFF)return;const t=T[L],f=$("offfull");f.hidden=false;f.querySelector(".appurl").textContent=APP;f.previousElementSibling.hidden=true;
 let dn=f.querySelector(".offd");if(!dn){dn=document.createElement("span");dn.className="offd";dn.style.display="block";f.appendChild(dn)}dn.textContent=t.offDate+" "+APPVER.slice(0,10);
 const old=(Date.now()-new Date(APPVER+":00Z").getTime())>30*864e5,o=$("oldnote");o.hidden=!old;o.textContent=old?t.offOld:"";if(old){const wb=$("winter");(wb&&wb.parentNode?wb:o).before(o)}}
