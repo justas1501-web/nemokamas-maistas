@@ -1,5 +1,5 @@
 // Nemokamas maistas — offline support. Always tries the network first, so updates show at once; falls back to the saved copy offline.
-const C="nm-cache-2";
+const C="nm-cache-3";
 const ASSETS=["./", "./index.html", "./r/index.json", "./lt-map-hd.png", "./icon-192.png", "./manifest.webmanifest", "./fonts/barlow-condensed-latin-600-normal.woff2", "./fonts/barlow-condensed-latin-700-normal.woff2", "./fonts/barlow-condensed-latin-ext-600-normal.woff2", "./fonts/barlow-condensed-latin-ext-700-normal.woff2", "./fonts/barlow-latin-400-normal.woff2", "./fonts/barlow-latin-600-normal.woff2", "./fonts/barlow-latin-700-normal.woff2", "./fonts/barlow-latin-ext-400-normal.woff2", "./fonts/barlow-latin-ext-600-normal.woff2", "./fonts/barlow-latin-ext-700-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
