@@ -18,7 +18,8 @@ Nemokama programėlė, padedanti benamiams ir sunkiai besiverčiantiems žmonėm
 - Veikia **be interneto** (atsisiunčiama visa programėlė vienu failu)
 - A4 lapai spausdinimui kiekvienam miestui
 - 4 kalbos: lietuvių, anglų, rusų, ukrainiečių
-- Didelis šriftas, tamsus režimas, skaitymas balsu
+- Paieška pagal miestą, gatvę ar pavadinimą
+- Didelis šriftas, tamsus režimas
 - 112 ir nemokamos pagalbos linijos visada vienu paspaudimu
 - Galima **įdiegti į telefoną** kaip programėlę (su ikona pradžios ekrane) — po pirmo apsilankymo veikia be interneto
 - Pranešimai apie klaidas ir naujas vietas keliauja tiesiai į šio GitHub puslapio **Issues**
