@@ -1,4 +1,8 @@
+# Nemokamas maistas Lietuvoje
+# Content signals: search engines and AI assistants may show and use this site
+# to answer people; training AI models on it is not allowed.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
 Sitemap: https://nemokamasmaistas.lt/sitemap.xml
