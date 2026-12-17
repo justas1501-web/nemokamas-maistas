@@ -1,14 +1,18 @@
 # Nemokamas maistas Lietuvoje
 
-> Free, non-profit app that helps homeless and low-income people in Lithuania find free meals, food packages, night shelters and help nearby, with walking directions. Works offline, in Lithuanian, English, Russian and Ukrainian. 40 verified places in 15 towns.
+> Free web app that helps homeless and low-income people in Lithuania find the nearest free meals, food packages, night shelters and other help, sorted by distance and opening hours, with walking directions. Works offline and in Lithuanian, English, Russian and Ukrainian. Non-profit, no ads, no accounts.
 
-Opening hours can change, especially on public holidays; suggest calling the place before going.
+The app runs in the browser at https://nemokamasmaistas.lt/ and can be installed on a phone. Place data comes from organisations' websites, lrvalstybe.lt, 1551.lt, maistobankas.lt and municipal publications; some places are checked by phone. Opening hours can change, so people should call before going when possible. In an emergency in Lithuania, call 112.
 
-## Main pages
-- [App](https://nemokamasmaistas.lt/): the interactive map and nearest-place finder
-- [All places as Markdown](https://nemokamasmaistas.lt/index.md): every place with address, hours and phone, grouped by town
+## Pages
 
-## About
-- [About](https://nemokamasmaistas.lt/about.html): who makes the app and why
-- [Contact](https://nemokamasmaistas.lt/contact.html): report wrong information or suggest a place
-- [Privacy and terms](https://nemokamasmaistas.lt/privacy.html)
+- [App (homepage)](https://nemokamasmaistas.lt/): map and list of the nearest free food and shelter places
+- [Markdown summary](https://nemokamasmaistas.lt/index.md): text version of the homepage
+- [About the project](https://nemokamasmaistas.lt/about.html): what the app does, who builds it, where the data comes from
+- [Contact](https://nemokamasmaistas.lt/contact.html): report a mistake or a missing place
+- [Privacy and terms](https://nemokamasmaistas.lt/privacy.html): no tracking; data stays on the phone
+
+## Contact
+
+- Email: nemokamasmaistas.support@gmail.com
+- Creator: Justas Sveikackas, 2026
