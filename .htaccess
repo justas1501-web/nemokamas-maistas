@@ -1,0 +1,25 @@
+# Nemokamas maistas Lietuvoje — Hostinger settings
+RewriteEngine On
+# Always use HTTPS (needed for GPS and installing the app)
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
+# Use the address without www
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^(.*)$ https://%1/$1 [L,R=301]
+
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+AddCharset utf-8 .html .json .js .webmanifest
+
+<IfModule mod_headers.c>
+  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html application/json application/javascript application/manifest+json
+</IfModule>
+
+# Hide repository-only files
+RedirectMatch 404 ^/\.(git|github)(/|$)
+RedirectMatch 404 ^/(README|BETA-TESTAS)\.md$
