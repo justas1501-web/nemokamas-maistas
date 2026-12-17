@@ -23,3 +23,17 @@ AddCharset utf-8 .html .json .js .webmanifest
 # Hide repository-only files
 RedirectMatch 404 ^/\.(git|github)(/|$)
 RedirectMatch 404 ^/(README|BETA-TESTAS)\.md$
+
+# Agents: Markdown version of the homepage on request, and advertise it
+RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+RewriteRule ^(index\.html)?$ /index.md [L]
+AddType "text/markdown; charset=utf-8" .md
+AddType "text/plain; charset=utf-8" .txt
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.(html|md)$">
+    Header append Vary Accept
+  </FilesMatch>
+  <FilesMatch "^index\.html$">
+    Header set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </index.md>; rel=\"alternate\"; type=\"text/markdown\""
+  </FilesMatch>
+</IfModule>

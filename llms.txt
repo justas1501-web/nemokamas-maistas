@@ -1,0 +1,14 @@
+# Nemokamas maistas Lietuvoje
+
+> Free, non-profit app that helps homeless and low-income people in Lithuania find free meals, food packages, night shelters and help nearby, with walking directions. Works offline, in Lithuanian, English, Russian and Ukrainian. 40 verified places in 15 towns.
+
+Opening hours can change, especially on public holidays; suggest calling the place before going.
+
+## Main pages
+- [App](https://nemokamasmaistas.lt/): the interactive map and nearest-place finder
+- [All places as Markdown](https://nemokamasmaistas.lt/index.md): every place with address, hours and phone, grouped by town
+
+## About
+- [About](https://nemokamasmaistas.lt/about.html): who makes the app and why
+- [Contact](https://nemokamasmaistas.lt/contact.html): report wrong information or suggest a place
+- [Privacy and terms](https://nemokamasmaistas.lt/privacy.html)
