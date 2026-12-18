@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BETA: vietų vertinimai · Nemokamas maistas Lietuvoje</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#fffaf6;--card:#fff;--tx:#2a1d15;--mut:#7a6a60;--bd:#ecdcd1;--acc:#b4471b;--accbg:#fbe9df;--ok:#2e7d4f;--okbg:#e6f4ea;--bad:#b3261e;--badbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1512;--card:#271d18;--tx:#f3e8e1;--mut:#b9a79c;--bd:#3a2c25;--acc:#ff9a6b;--accbg:#3a2519;--ok:#7fd3a0;--okbg:#18301f;--bad:#ff8a80;--badbg:#3a1c1a;--warn:#ffd36b;--warnbg:#3a2f12}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:560px;margin:auto;padding:16px 14px 48px}a{color:var(--acc)}
+.beta{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.top{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:12px}.top img{width:36px;height:36px;border-radius:9px}
+select,textarea,button{font:inherit;color:inherit}
+select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card)}
+.pl{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:8px;cursor:pointer}
+.pl small{display:block;color:var(--mut);font-size:13px}.pct{font-size:13px;color:var(--mut);white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-top:12px}
+.bar{height:7px;border-radius:4px;background:var(--badbg);overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--ok)}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+.btn{min-height:46px;border-radius:12px;border:1px solid var(--bd);background:var(--card);cursor:pointer;font-weight:600}
+.btn.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+textarea{width:100%;min-height:80px;padding:10px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);resize:vertical}
+.cm{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.cm p{margin:2px 0 0;font-size:15px}.cm small{color:var(--mut);font-size:12px}
+.lk{flex:none;align-self:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);cursor:pointer}
+.lk.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.back{background:none;border:0;color:var(--acc);padding:6px 0;cursor:pointer;font-weight:600}
+.err{color:var(--bad);font-size:14px;min-height:1em}
+</style></head>
+<body><main>
+<a class="top" href="/"><img src="../icon-192.png" alt="">Nemokamas maistas Lietuvoje</a>
+<div class="beta"><b>BETA testas.</b> Čia bandoma vietų vertinimo sistema. Įvertinimai saugomi, bet pagrindinėje programėlėje dar nerodomi.</div>
+<div id="listView">
+<label for="city" style="font-size:14px;color:var(--mut)">Miestas</label>
+<select id="city"></select>
+<div id="list"></div>
+</div>
+<div id="placeView" hidden>
+<button class="back" id="back">← Atgal į sąrašą</button>
+<div class="card" id="pc"></div>
+</div>
+<p style="margin-top:32px;font-size:13px;color:var(--mut)">Vienas įvertinimas iš telefono kas 48 val. Komentarai anonimiški; su keiksmažodžiais, nuorodomis ar telefono numeriais paskelbiami tik po peržiūros. <a href="../privacy.html">Privatumas</a></p>
+</main>
+<script>
+(()=>{
+const API='api.php';
+let dev;try{dev=localStorage.getItem('nml_dev')}catch(e){}
+if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''));try{localStorage.setItem('nml_dev',dev)}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(action,body){const r=await fetch(API+(body?'':'?'+new URLSearchParams(Object.assign({action},arguments[2]||{}))),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},body))}:{});let j;try{j=await r.json()}catch(e){throw new Error('Serverio klaida')}if(!j.ok)throw new Error(j.error||'Klaida');return j}
+const get=(action,params)=>api(action,null,params);
+const TYPE={meal:'Valgykla',pack:'Maisto dalijimas',shel:'Nakvynė',help:'Pagalba'};
+let places=[],sum={},cur=null,data=null,pending=false;
+function ago(ts){const h=Math.round((Date.now()/1000-ts)/3600);return h<1?'ką tik':h<24?'prieš '+h+' val.':'prieš '+Math.round(h/24)+' d.'}
+async function init(){
+places=await (await fetch('places.json')).json();
+try{sum=(await get('summary')).places}catch(e){sum={}}
+const cities=[...new Set(places.map(p=>p.c))].sort((a,b)=>a.localeCompare(b,'lt'));
+$('city').innerHTML=cities.map(c=>'<option>'+esc(c)+'</option>').join('');
+let last;try{last=localStorage.getItem('nml_city')}catch(e){}
+if(last&&cities.includes(last))$('city').value=last;
+list();
+}
+function list(){
+const c=$('city').value;try{localStorage.setItem('nml_city',c)}catch(e){}
+$('list').innerHTML=places.filter(p=>p.c===c&&!(sum[p.id]&&sum[p.id].hidden)).map(p=>{const s=sum[p.id]||{up:0,down:0,pct:0};const tot=s.up+s.down;return'<button class="pl" data-id="'+p.id+'"><span><b>'+esc(p.n)+'</b><small>'+esc(TYPE[p.t]||'')+' · '+esc(p.a)+'</small></span><span class="pct">'+(tot?s.pct+'% 👍 ('+tot+')':'Nevertinta')+'</span></button>'}).join('')||'<p style="color:var(--mut)">Šiame mieste vietų nėra.</p>';
+}
+async function open(id){cur=id;pending=false;$('listView').hidden=true;$('placeView').hidden=false;$('pc').innerHTML='Kraunama…';await load();scrollTo(0,0)}
+async function load(msg){
+try{data=await get('place',{id:cur,device:dev})}catch(e){$('pc').innerHTML='<p class="err">'+esc(e.message)+'</p>';return}
+render(msg);
+}
+function render(msg){
+const p=data.place,tot=data.up+data.down,my=data.my;
+let h='<h1 style="font-size:20px;margin:0">'+esc(p.n)+'</h1><p style="margin:2px 0 0;color:var(--mut);font-size:14px">'+esc(TYPE[p.t]||'')+' · '+esc(p.a)+', '+esc(p.c)+'</p>';
+h+='<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:14px"><b>'+(tot?data.pct+'% teigiamų':'Dar nevertinta')+'</b><span style="color:var(--mut)">'+tot+' įvert.</span></div><div class="bar"><i style="width:'+(tot?data.pct:0)+'%"></i></div>';
+if(data.alert)h+='<div class="note" style="background:var(--warnbg);color:var(--warn)">⚠️ Neseniai vietą įvertino prastai. Prieš eidami geriau paskambinkite'+(p.ph?': <a href="tel:'+esc(p.ph.replace(/\s/g,''))+'">'+esc(p.ph)+'</a>':'')+'.</div>';
+h+='<p style="font-weight:600;margin:16px 0 0">Kaip vertinate šią vietą?</p><div class="row"><button class="btn'+(my&&my.up?' on':'')+'" data-v="1">👍 Gerai</button><button class="btn'+(my&&!my.up?' on':'')+'" data-v="0">👎 Blogai</button></div>';
+if(pending)h+='<div style="margin-top:12px"><label for="ct" style="font-size:14px;color:var(--mut)">Norite ką nors pridėti? Komentaras anonimiškas.</label><textarea id="ct" maxlength="200" placeholder="Maistas skanus, bet eilė didelė"></textarea><div style="display:flex;justify-content:space-between"><span class="err" id="err"></span><span style="font-size:12px;color:var(--mut)" id="cc">0/200</span></div><div class="row"><button class="btn pri" id="send">Siųsti</button><button class="btn" id="skip">Praleisti</button></div></div>';
+const m=msg||(my&&!pending?'Ačiū! Vėl įvertinti galėsite po '+Math.ceil(my.wait/3600)+' val.':'');
+if(m)h+='<div class="note" style="background:var(--okbg);color:var(--ok)">'+esc(m)+'</div>';
+h+='<p style="font-weight:600;margin:20px 0 4px">Komentarai</p>';
+h+=data.comments.length?data.comments.map(c=>'<div class="cm"><div style="flex:1"><small>'+(c.up?'👍':'👎')+' Anonimas · '+ago(c.ts)+'</small><p>'+esc(c.text)+'</p></div><button class="lk'+(c.me?' on':'')+'" data-like="'+c.id+'" aria-label="Naudinga">👍 '+c.likes+'</button></div>').join(''):'<p style="color:var(--mut);font-size:14px">Komentarų dar nėra.</p>';
+$('pc').innerHTML=h;
+if(pending){const ct=$('ct');ct.oninput=()=>{$('err').textContent='';$('cc').textContent=ct.value.length+'/200'};ct.focus()}
+}
+$('pc').addEventListener('click',async e=>{
+const v=e.target.closest('[data-v]'),lk=e.target.closest('[data-like]');
+if(v){if(pending)return;if(data.my){render('Jau įvertinote. Vėl galėsite po '+Math.ceil(data.my.wait/3600)+' val.');return}
+try{await api('vote',{place:cur,device:dev,up:v.dataset.v==='1'});pending=true;await load();sum[cur]=null}catch(err){render(err.message)}}
+else if(lk){try{await api('like',{comment:+lk.dataset.like,device:dev});await load()}catch(err){render(err.message)}}
+else if(e.target.id==='send'){const x=$('ct').value.trim();if(!x){$('err').textContent='Parašykite komentarą arba spauskite „Praleisti“.';return}
+try{const r=await api('comment',{place:cur,device:dev,text:x});pending=false;await load(r.held?'Ačiū! Komentaras bus paskelbtas po peržiūros.':'Ačiū! Jūsų komentaras paskelbtas.')}catch(err){$('err').textContent=err.message}}
+else if(e.target.id==='skip'){pending=false;render()}
+});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)});
+$('city').onchange=list;
+$('back').onclick=async()=>{$('placeView').hidden=true;$('listView').hidden=false;try{sum=(await get('summary')).places}catch(e){}list()};
+init();
+})();
+</script>
+</body></html>

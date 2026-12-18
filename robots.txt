@@ -4,5 +4,6 @@
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
+Disallow: /beta/
 
 Sitemap: https://nemokamasmaistas.lt/sitemap.xml
