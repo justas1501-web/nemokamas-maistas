@@ -37,6 +37,7 @@ svg .pin{cursor:pointer}
 <button class="btn pri" id="go" style="width:100%"></button>
 </div>
 <div id="app" hidden>
+<div id="top"></div>
 <div class="card" style="padding:0;overflow:hidden">
 <svg id="map" viewBox="0 0 340 270" width="100%" role="img" aria-label="Lietuvos žemėlapis su visomis vietomis" style="display:block"></svg>
 <div style="display:flex;flex-wrap:wrap;gap:12px;padding:8px 12px;font-size:12px;color:var(--mut);border-top:1px solid var(--bd)">
@@ -56,7 +57,7 @@ const NAME={ok:'Gerai',sponsor:'Tinka rėmimui',alert:'Įspėjimas',red:'Siūlom
 const RANK={red:0,alert:1,hidden:2,sponsor:3,ok:4};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let tok='',setup=false,P=[],rules={},cur=null;
+let tok='',setup=false,P=[],rules={},cur=null,V=null,R=[];
 async function api(action,body,params){const r=await fetch('api.php'+(body?'':'?'+new URLSearchParams(Object.assign({action},params||{}))),body?{method:'POST',headers:{'Content-Type':'application/json','X-NML-Token':tok},body:JSON.stringify(Object.assign({action},body))}:{headers:{'X-NML-Token':tok}});let j;try{j=await r.json()}catch(e){throw new Error('Serverio klaida')}if(r.status===401&&action.startsWith('adm')){showLogin();throw new Error(j.error)}if(!j.ok)throw new Error(j.error||'Klaida');return j}
 function ago(ts){const h=Math.round((Date.now()/1000-ts)/3600);return h<1?'ką tik':h<24?'prieš '+h+' val.':'prieš '+Math.round(h/24)+' d.'}
 async function start(){const a=await api('auth');setup=a.setup;if(a.logged){tok=a.token;open()}else showLogin()}
@@ -71,7 +72,7 @@ try{const r=await api(setup?'setup':'login',{password:pw});tok=r.token;setup=fal
 $('pw').onkeydown=$('pw2').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 $('out').onclick=async()=>{await api('logout');tok='';showLogin()};
 async function open(){$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;await refresh()}
-async function refresh(){const r=await api('adm_overview');P=r.places;rules=r.rules;draw();if(cur)await detail(cur)}
+async function refresh(){const r=await api('adm_overview');P=r.places;rules=r.rules;V=r.visits;R=r.reports||[];drawTop();draw();if(cur)await detail(cur)}
 function draw(){
 let s='<path d="M'+LT.map(q=>X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join(' L')+'Z" fill="var(--land)" stroke="var(--bd)" stroke-width="1.5"/>';
 const cities={};P.forEach(p=>{(cities[p.c]=cities[p.c]||[]).push(p)});
@@ -81,6 +82,16 @@ Object.keys(cities).forEach(c=>{const p=cities[c][0];s+='<text x="'+X(p.lng)+'" 
 $('map').innerHTML=s;
 $('list').innerHTML=[...P].sort((a,b)=>RANK[a.status]-RANK[b.status]||b.held-a.held||a.c.localeCompare(b.c,'lt')).map(p=>'<button class="pl'+(p.id===cur?' on':'')+'" data-id="'+p.id+'"><i class="dot" style="background:'+COL[p.status]+'"></i><span style="flex:1;min-width:0"><b>'+esc(p.n)+'</b><small>'+esc(p.c)+' · '+NAME[p.status]+' · '+(p.up+p.down)+' įvert.'+(p.held?' · <b style="color:var(--bad)">'+p.held+' sulaikyti</b>':'')+'</small></span>›</button>').join('');
 }
+function drawTop(){if(!V)return;
+const days=[];for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);days.push([d,V.days[d]||0])}
+const mx=Math.max(1,...days.map(d=>d[1]));
+const bars=days.map((d,i)=>'<rect x="'+(i*10+1)+'" y="'+(40-Math.max(d[1]?2:0,38*d[1]/mx))+'" width="8" height="'+Math.max(d[1]?2:0,38*d[1]/mx)+'" rx="2" fill="var(--acc)"><title>'+d[0]+': '+d[1]+'</title></rect>').join('');
+let h='<div class="card"><b>👥 Lankytojai</b><span style="float:right;font-size:12px;color:var(--mut)">vienas telefonas = 1 per dieną</span><div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="st"><span>Šiandien</span><b>'+V.today+'</b></div><div class="st"><span>7 d.</span><b>'+V.d7+'</b></div><div class="st"><span>30 d.</span><b>'+V.d30+'</b></div><div class="st"><span>Iš viso</span><b>'+V.total+'</b></div></div><svg viewBox="0 0 300 42" width="100%" style="display:block;margin-top:10px" role="img" aria-label="Lankytojai per 30 dienų">'+bars+'</svg><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut)"><span>prieš 30 d.</span><span>šiandien</span></div></div>';
+h+='<div class="card"><b>📩 Pranešimai apie klaidas</b>'+(R.length?' <span class="why">'+R.length+'</span>':'')+(R.length?R.map(x=>'<div class="cm"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(x.name)+'</b><small style="color:var(--mut);flex:none">'+ago(x.ts)+'</small></div><small style="color:var(--mut)">'+esc(x.town)+' · '+esc(x.lang.toUpperCase())+'</small><p style="margin:4px 0"><b style="color:var(--bad)">'+esc(x.kindText)+'</b>'+(x.text?'<br>'+esc(x.text):'')+'</p><div class="row">'+(x.place?'<button class="btn" data-open="'+esc(x.place)+'">Atidaryti vietą</button>':'')+'<button class="btn" data-rp="done" data-id="'+x.id+'">✓ Sutvarkyta</button><button class="btn" style="color:var(--bad)" data-rp="delete" data-id="'+x.id+'">🗑</button></div></div>').join(''):'<p style="color:var(--mut);font-size:14px;margin:6px 0 0">Naujų pranešimų nėra.</p>')+'</div>';
+$('top').innerHTML=h}
+$('top').addEventListener('click',async e=>{const o=e.target.closest('[data-open]'),b=e.target.closest('[data-rp]');
+if(o){detail(o.dataset.open).then(()=>$('detail').scrollIntoView({behavior:'smooth'}));return}
+if(b){try{await api('adm_report',{id:+b.dataset.id,do:b.dataset.rp});await refresh()}catch(err){alert(err.message)}}});
 async function detail(id){cur=id;draw();let r;try{r=await api('adm_place',null,{id})}catch(e){$('detail').innerHTML='<p class="err">'+esc(e.message)+'</p>';return}
 const p=r.place,tot=p.up+p.down;
 let al;if(p.status==='hidden')al=['var(--bg)','var(--mut)','Vieta paslėpta. Kai sutvarkysite, spauskite „Rodyti“.'];else if(p.status==='red')al=['var(--badbg)','var(--bad)','🔔 Antras įspėjimas per 30 d. Siūloma paslėpti – paskambinkite vietai.'];else if(p.status==='alert')al=['var(--warnbg)','var(--warn)','🔔 '+rules.alert+' 👎 per 48 val. Paskaitykite komentarus ir paskambinkite.'];else al=['var(--okbg)','var(--ok)','✓ Viskas gerai'];

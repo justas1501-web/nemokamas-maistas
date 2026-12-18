@@ -27,7 +27,9 @@ CREATE INDEX IF NOT EXISTS c_place ON comments(place, status);
 CREATE TABLE IF NOT EXISTS likes(comment INTEGER, device TEXT, PRIMARY KEY(comment, device));
 CREATE TABLE IF NOT EXISTS state(place TEXT PRIMARY KEY, hidden INTEGER DEFAULT 0, alert INTEGER DEFAULT 0, checked INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS strikes(place TEXT, ts INTEGER);
-CREATE TABLE IF NOT EXISTS hits(k TEXT, ts INTEGER);');
+CREATE TABLE IF NOT EXISTS hits(k TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, place TEXT, name TEXT, town TEXT, kind TEXT, text TEXT, lang TEXT, status TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS visits(day TEXT PRIMARY KEY, n INTEGER);');
 
 $places = json_decode((string)file_get_contents(__DIR__ . '/places.json'), true) ?: [];
 $byId = [];
@@ -108,6 +110,16 @@ function needAdmin(): void {
 }
 $AUTH = $DATA . '/admin.json';
 
+// The main app runs on other hosts too (github.io, offline copy), so these two public actions allow any origin. No cookies are used.
+const KINDS = ['r1' => 'Uždaryta / nebeveikia', 'r2' => 'Neteisingas darbo laikas', 'r3' => 'Neteisingas adresas', 'r4' => 'Neteisingas telefonas', 'r5' => 'Kita'];
+if (in_array($action, ['report', 'visit'], true) || ($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+  header('Access-Control-Allow-Origin: *');
+  header('Access-Control-Allow-Methods: POST, OPTIONS');
+  header('Access-Control-Allow-Headers: Content-Type');
+  if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204); exit; }
+}
+function clean($v, int $max): string { return mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string)$v)), 0, $max); }
+
 switch ($action) {
   // ---------- public ----------
   case 'summary':
@@ -157,6 +169,23 @@ switch ($action) {
     $db->prepare('UPDATE comments SET likes = (SELECT COUNT(*) FROM likes WHERE comment = ?) WHERE id = ?')->execute([$c, $c]);
     out(['liked' => $liked]);
 
+  case 'report':
+    throttle($db, 'r' . iphash(), 10, 3600);
+    $name = clean($q('name', ''), 160); $addr = clean($q('address', ''), 160); $town = clean($q('town', ''), 60);
+    if ($name === '') fail('Nėra vietos');
+    $kind = (string)$q('kind', 'r5'); if (!isset(KINDS[$kind])) $kind = 'r5';
+    $lang = preg_match('/^(lt|en|ru|uk)$/', (string)$q('lang', '')) ? (string)$q('lang') : 'lt';
+    $id = substr(sha1($name . '|' . $addr . '|' . $town), 0, 10);
+    $db->prepare("INSERT INTO reports(place, name, town, kind, text, lang, status, ts) VALUES(?,?,?,?,?,?,'open',?)")
+       ->execute([isset($byId[$id]) ? $id : '', $name . ($addr !== '' ? ', ' . $addr : ''), $town, $kind, clean($q('text', ''), 400), $lang, $now]);
+    out([]);
+
+  case 'visit':
+    // One count per phone per day (the app remembers the day itself). Nothing about the visitor is stored.
+    throttle($db, 'n' . iphash(), 20, 3600);
+    $db->prepare('INSERT INTO visits(day, n) VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1')->execute([gmdate('Y-m-d')]);
+    out([]);
+
   // ---------- admin ----------
   case 'auth':
     admin();
@@ -191,7 +220,12 @@ switch ($action) {
     foreach ($db->query("SELECT place, COUNT(*) n FROM comments WHERE status = 'held' GROUP BY place") as $r) $held[$r['place']] = (int)$r['n'];
     $res = [];
     foreach ($places as $p) $res[] = $p + stats($db, $p['id']) + ['held' => $held[$p['id']] ?? 0];
-    out(['places' => $res, 'rules' => ['alert' => ALERT_DOWNS, 'sponsorUp' => SPONSOR_UP, 'sponsorPct' => SPONSOR_PCT]]);
+    $vis = []; foreach ($db->query("SELECT day, n FROM visits WHERE day >= '" . gmdate('Y-m-d', $now - 29 * 86400) . "' ORDER BY day") as $r) $vis[$r['day']] = (int)$r['n'];
+    $sum = fn(int $d) => array_sum(array_filter($vis, fn($k) => $k >= gmdate('Y-m-d', $now - ($d - 1) * 86400), ARRAY_FILTER_USE_KEY));
+    $total = (int)$db->query('SELECT COALESCE(SUM(n), 0) FROM visits')->fetchColumn();
+    $reps = array_map(fn($r) => $r + ['kindText' => KINDS[$r['kind']] ?? $r['kind']], $db->query("SELECT id, place, name, town, kind, text, lang, ts FROM reports WHERE status = 'open' ORDER BY ts DESC LIMIT 100")->fetchAll());
+    out(['visits' => ['today' => $vis[gmdate('Y-m-d')] ?? 0, 'd7' => $sum(7), 'd30' => $sum(30), 'total' => $total, 'days' => $vis], 'reports' => $reps,
+         'places' => $res, 'rules' => ['alert' => ALERT_DOWNS, 'sponsorUp' => SPONSOR_UP, 'sponsorPct' => SPONSOR_PCT]]);
 
   case 'adm_place':
     needAdmin(); $p = place($byId, $q('id'));
@@ -213,6 +247,14 @@ switch ($action) {
     $do = (string)$q('do');
     if ($do === 'approve') $db->prepare("UPDATE comments SET status = 'pub' WHERE id = ?")->execute([$id]);
     elseif ($do === 'delete') $db->prepare("UPDATE comments SET status = 'del' WHERE id = ?")->execute([$id]);
+    else fail('Nežinomas veiksmas');
+    out([]);
+
+  case 'adm_report':
+    needAdmin(); $id = (int)$q('id', 0);
+    $do = (string)$q('do');
+    if ($do === 'done') $db->prepare("UPDATE reports SET status = 'done' WHERE id = ?")->execute([$id]);
+    elseif ($do === 'delete') $db->prepare("DELETE FROM reports WHERE id = ?")->execute([$id]);
     else fail('Nežinomas veiksmas');
     out([]);
 
